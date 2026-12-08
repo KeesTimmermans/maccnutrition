@@ -18,13 +18,19 @@ describe("waitlist form rules", () => {
 });
 
 describe("waitlist reward", () => {
-  it("goes to the first 10 sign-ups only", () => {
+  it("gives everyone a 2-week free trial and no extra early reward", () => {
+    expect(WAITLIST.everyoneReward).toBe("a 2-week free trial");
+    expect(WAITLIST.earlyReward).toBeNull();
+    expect(earnsEarlyReward(1)).toBe(false);
+    expect(earnsEarlyReward(10)).toBe(false);
+  });
+  it("when an early reward is set, it goes to the first 10 sign-ups only", () => {
     expect(WAITLIST.rewardSpots).toBe(10);
-    expect(earnsEarlyReward(1)).toBe(true);
-    expect(earnsEarlyReward(10)).toBe(true);
-    expect(earnsEarlyReward(11)).toBe(false);
-    expect(earnsEarlyReward(0)).toBe(false);
-    expect(earnsEarlyReward(null)).toBe(false);
+    expect(earnsEarlyReward(1, true)).toBe(true);
+    expect(earnsEarlyReward(10, true)).toBe(true);
+    expect(earnsEarlyReward(11, true)).toBe(false);
+    expect(earnsEarlyReward(0, true)).toBe(false);
+    expect(earnsEarlyReward(null, true)).toBe(false);
   });
 });
 

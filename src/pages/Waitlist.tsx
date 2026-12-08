@@ -199,8 +199,12 @@ const Waitlist = () => {
         <section className="flex gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-4">
           <Gift className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <p className="text-sm leading-relaxed text-foreground">
-            <span className="font-semibold">First {WAITLIST.rewardSpots} sign-ups get {WAITLIST.earlyReward}.</span>{" "}
-            Everyone on the list gets {WAITLIST.everyoneReward}.
+            {WAITLIST.earlyReward && (
+              <>
+                <span className="font-semibold">First {WAITLIST.rewardSpots} sign-ups get {WAITLIST.earlyReward}.</span>{" "}
+              </>
+            )}
+            <span className={WAITLIST.earlyReward ? undefined : "font-semibold"}>Everyone on the list gets {WAITLIST.everyoneReward}.</span>
           </p>
         </section>
 
