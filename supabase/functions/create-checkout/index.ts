@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { PLANS, TRIAL_DAYS, parsePlan } from "../_shared/plans.ts";
+import { PLANS, TRIAL_DAYS, lookupPromo, normalisePromoCode, parsePlan, type PromoRefusal } from "../_shared/plans.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,6 +11,15 @@ const corsHeaders = {
 const logStep = (step: string, details?: any) => {
   const detailsStr = details ? ` - ${JSON.stringify(details)}` : "";
   console.log(`[CREATE-CHECKOUT] ${step}${detailsStr}`);
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status });
+
+/** Subscriptions already created with this promo (any status), counted from their metadata. */
+const countPromoRedemptions = async (stripe: Stripe, code: string): Promise<number> => {
+  const res = await stripe.subscriptions.search({ query: `metadata['promo']:'${code}'`, limit: 100 });
+  return res.data.length;
 };
 
 const normalizeReturnUrl = (raw: string | null) => {
@@ -91,6 +100,27 @@ serve(async (req) => {
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
 
+    // Optional promo code (e.g. FIRST10): checked here, never trusted from the client.
+    const typedCode = normalisePromoCode(body?.promoCode);
+    const promoMatch = typedCode ? lookupPromo(typedCode) : null;
+    const refuse = (reason: PromoRefusal) => json({ promo: { valid: false, reason } });
+    if (typedCode) {
+      if (!promoMatch) return refuse("invalid");
+      try {
+        const used = await countPromoRedemptions(stripe, promoMatch.code);
+        if (used >= promoMatch.promo.maxRedemptions) return refuse("used_up");
+      } catch (err) {
+        logStep("Promo check failed", { message: err instanceof Error ? err.message : String(err) });
+        return refuse("unavailable");
+      }
+      logStep("Promo accepted", { code: promoMatch.code });
+    }
+    if (body?.validateOnly === true) {
+      return json({
+        promo: promoMatch ? { valid: true, code: promoMatch.code, trialDays: promoMatch.promo.trialDays } : null,
+      });
+    }
+
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
     let customerId: string | undefined;
     if (customers.data.length > 0) {
@@ -106,6 +136,9 @@ serve(async (req) => {
       const hasAccess = existingSubs.data.some(
         (s: any) => s?.status === "active" || s?.status === "trialing"
       );
+
+      // A promo trial is for people who have never had a subscription.
+      if (promoMatch && existingSubs.data.length > 0 && !hasAccess) return refuse("not_new");
 
       if (hasAccess) {
         logStep("Customer already subscribed/trialing", {
@@ -141,14 +174,16 @@ serve(async (req) => {
       ],
       mode: "subscription",
       payment_method_collection: "always",
+      metadata: promoMatch ? { promo: promoMatch.code } : undefined,
       subscription_data: {
-        trial_period_days: TRIAL_DAYS,
+        trial_period_days: promoMatch ? promoMatch.promo.trialDays : TRIAL_DAYS,
+        metadata: promoMatch ? { promo: promoMatch.code } : undefined,
         trial_settings: {
           end_behavior: { missing_payment_method: "cancel" },
         },
       },
       payment_intent_data: undefined,
-      allow_promotion_codes: true,
+      allow_promotion_codes: !promoMatch,
       success_url: `${baseReturnUrl.replace(/\/?#?\/?$/, "")}/#/post-checkout?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseReturnUrl.replace(/\/?#?\/?$/, "")}/#/pricing`,
     });

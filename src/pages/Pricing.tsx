@@ -2,11 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Crown, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PlanPicker } from "@/components/PlanPicker";
 import { useAuth } from "@/hooks/useAuth";
-import { TRIAL_DAYS, type PlanId } from "../../supabase/functions/_shared/plans";
+import {
+  PROMO_REFUSAL_MESSAGES, TRIAL_DAYS, type PlanId, type PromoRefusal,
+} from "../../supabase/functions/_shared/plans";
 import macLogo from "@/assets/mac-nutrition-logo.png";
 
 const features = [
@@ -20,6 +23,12 @@ const features = [
 const Pricing = () => {
   const [loading, setLoading] = useState(false);
   const [plan, setPlan] = useState<PlanId>("yearly");
+  const [showCode, setShowCode] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [checkingCode, setCheckingCode] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [promo, setPromo] = useState<{ code: string; trialDays: number } | null>(null);
+  const trialDays = promo?.trialDays ?? TRIAL_DAYS;
   const { signOut } = useAuth();
   const navigate = useNavigate();
 
@@ -35,6 +44,36 @@ const Pricing = () => {
     return `${window.location.origin}${basePath}`;
   };
 
+  const applyCode = async () => {
+    if (!codeInput.trim()) return;
+    setCheckingCode(true);
+    setCodeError(null);
+    try {
+      const { data: { session } } = await supabase.auth.refreshSession();
+      if (!session) {
+        window.location.hash = "#/auth";
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { promoCode: codeInput, plan, validateOnly: true },
+      });
+      if (error) throw error;
+      if (data?.promo?.valid) {
+        setPromo({ code: data.promo.code, trialDays: data.promo.trialDays });
+      } else {
+        const reason = (data?.promo?.reason ?? "invalid") as PromoRefusal;
+        setPromo(null);
+        setCodeError(PROMO_REFUSAL_MESSAGES[reason] ?? PROMO_REFUSAL_MESSAGES.invalid);
+      }
+    } catch (err) {
+      console.error("Promo code error:", err);
+      setPromo(null);
+      setCodeError(PROMO_REFUSAL_MESSAGES.unavailable);
+    } finally {
+      setCheckingCode(false);
+    }
+  };
+
   const handleSubscribe = async () => {
     setLoading(true);
     try {
@@ -46,9 +85,17 @@ const Pricing = () => {
       }
 
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { return_url: getCheckoutReturnUrl(), plan },
+        body: { return_url: getCheckoutReturnUrl(), plan, promoCode: promo?.code },
       });
       if (error) throw error;
+
+      if (data?.promo && data.promo.valid === false) {
+        // The code stopped working since it was applied (for example the last slot went).
+        const reason = (data.promo.reason ?? "invalid") as PromoRefusal;
+        setPromo(null);
+        setCodeError(PROMO_REFUSAL_MESSAGES[reason] ?? PROMO_REFUSAL_MESSAGES.invalid);
+        return;
+      }
 
       if (data?.already_subscribed) {
         window.location.hash = "#/";
@@ -71,7 +118,7 @@ const Pricing = () => {
       <div className="w-full max-w-sm text-center space-y-6">
         <img src={macLogo} alt="MAC Nutrition" className="h-14 mx-auto" style={{ mixBlendMode: "multiply" }} />
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Start your {TRIAL_DAYS}-day free trial</h1>
+          <h1 className="text-2xl font-bold text-foreground">Start your {trialDays}-day free trial</h1>
           <p className="text-muted-foreground text-sm mt-1">
             Pick a plan. You won't be charged until your trial ends, and you can cancel anytime.
           </p>
@@ -83,7 +130,7 @@ const Pricing = () => {
             <span className="font-semibold text-lg text-foreground">MacNutrition Premium</span>
           </div>
 
-          <PlanPicker value={plan} onChange={setPlan} />
+          <PlanPicker value={plan} onChange={setPlan} trialDays={trialDays} />
 
           <ul className="space-y-2 text-left">
             {features.map((f, i) => (
@@ -94,9 +141,39 @@ const Pricing = () => {
             ))}
           </ul>
 
+          <div className="text-left space-y-2">
+            {promo ? (
+              <p className="text-sm font-medium text-primary">
+                {promo.code} applied: {promo.trialDays} days free.
+              </p>
+            ) : showCode ? (
+              <div className="flex gap-2">
+                <Input
+                  value={codeInput}
+                  onChange={(e) => setCodeInput(e.target.value)}
+                  placeholder="Enter code"
+                  autoCapitalize="characters"
+                  aria-label="Promo code"
+                />
+                <Button type="button" variant="outline" onClick={applyCode} disabled={checkingCode || !codeInput.trim()}>
+                  {checkingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
+                </Button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowCode(true)}
+                className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+              >
+                Have a code?
+              </button>
+            )}
+            {codeError && <p className="text-xs text-destructive">{codeError}</p>}
+          </div>
+
           <Button onClick={handleSubscribe} className="w-full" size="lg" disabled={loading}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crown className="mr-2 h-4 w-4" />}
-            Start {TRIAL_DAYS}-day free trial
+            Start {trialDays}-day free trial
           </Button>
         </div>
 

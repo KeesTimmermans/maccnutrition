@@ -43,3 +43,41 @@ export const formatGbp = (pence: number): string => `£${(pence / 100).toFixed(2
 
 export const planPriceLabel = (plan: PlanId): string =>
   `${formatGbp(PLANS[plan].pence)}/${PLANS[plan].interval}`;
+
+/** Promo codes: a longer free trial for a limited number of sign-ups. Matched case-insensitively. */
+export interface PromoCode {
+  trialDays: number;
+  maxRedemptions: number;
+}
+
+export const PROMO_CODES: Record<string, PromoCode> = {
+  FIRST10: { trialDays: 30, maxRedemptions: 10 },
+};
+
+export const normalisePromoCode = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() ? value.trim().toUpperCase() : null;
+
+/** The promo for a typed code, or null when the code is empty or unknown. */
+export function lookupPromo(value: unknown): { code: string; promo: PromoCode } | null {
+  const code = normalisePromoCode(value);
+  if (!code || !Object.prototype.hasOwnProperty.call(PROMO_CODES, code)) return null;
+  return { code, promo: PROMO_CODES[code] };
+}
+
+export type PromoRefusal = "invalid" | "used_up" | "not_new" | "unavailable";
+
+export const PROMO_REFUSAL_MESSAGES: Record<PromoRefusal, string> = {
+  invalid: "That code isn't valid.",
+  used_up: "Sorry, that code has been used up.",
+  not_new: "That code is only for new members.",
+  unavailable: "We couldn't check that code. Try again, or carry on with the standard trial.",
+};
+
+/** Whole days between now and a trial end (ISO string); falls back to the standard trial. */
+export function trialDaysFromEnd(trialEnd: string | null | undefined, now: Date = new Date()): number {
+  if (!trialEnd) return TRIAL_DAYS;
+  const end = new Date(trialEnd).getTime();
+  if (!Number.isFinite(end)) return TRIAL_DAYS;
+  const days = Math.round((end - now.getTime()) / 86_400_000);
+  return days > 0 ? days : TRIAL_DAYS;
+}

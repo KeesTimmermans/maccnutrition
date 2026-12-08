@@ -8,15 +8,17 @@ import {
 interface PlanPickerProps {
   value: PlanId;
   onChange: (plan: PlanId) => void;
+  /** Free trial length to show; a promo code can make it longer than the standard trial. */
+  trialDays?: number;
 }
 
-const trialEndDate = () => {
+const trialEndDate = (days: number) => {
   const d = new Date();
-  d.setDate(d.getDate() + TRIAL_DAYS);
+  d.setDate(d.getDate() + days);
   return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 };
 
-export const PlanPicker = ({ value, onChange }: PlanPickerProps) => {
+export const PlanPicker = ({ value, onChange, trialDays = TRIAL_DAYS }: PlanPickerProps) => {
   const options: { id: PlanId; title: string; price: string; sub?: string }[] = [
     {
       id: "yearly",
@@ -63,7 +65,7 @@ export const PlanPicker = ({ value, onChange }: PlanPickerProps) => {
         })}
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        {TRIAL_DAYS}-day free trial, then {formatGbp(PLANS[value].pence)} on {trialEndDate()}. Cancel anytime.
+        {trialDays}-day free trial, then {formatGbp(PLANS[value].pence)} on {trialEndDate(trialDays)}. Cancel anytime.
       </p>
     </div>
   );

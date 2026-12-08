@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useOnboarding } from "@/App";
 import { postCheckoutPath } from "@/lib/flowRules";
-import { TRIAL_DAYS } from "../../supabase/functions/_shared/plans";
+import { TRIAL_DAYS, trialDaysFromEnd } from "../../supabase/functions/_shared/plans";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CheckCircle, AlertCircle } from "lucide-react";
@@ -15,6 +15,7 @@ const PostCheckout = () => {
   const sessionId = searchParams.get("session_id");
   const { onboardingCompleted } = useOnboarding();
   const [verified, setVerified] = useState(false);
+  const [trialDays, setTrialDays] = useState(TRIAL_DAYS);
   const redirectedRef = useRef(false);
 
   // Once the trial is confirmed and onboarding status is known, go to the next step.
@@ -43,6 +44,7 @@ const PostCheckout = () => {
 
         const isActive = data?.subscribed === true;
         if (isActive) {
+          setTrialDays(trialDaysFromEnd(data?.trial_end));
           setStatus("success");
           // Fire-and-forget: sync to MailerLite
           syncSubscriptionActive(
@@ -57,6 +59,7 @@ const PostCheckout = () => {
           await new Promise(resolve => setTimeout(resolve, 3000));
           const { data: retry } = await supabase.functions.invoke("check-subscription");
           if (retry?.subscribed) {
+            setTrialDays(trialDaysFromEnd(retry?.trial_end));
             setStatus("success");
             setVerified(true);
           } else {
@@ -87,7 +90,7 @@ const PostCheckout = () => {
           <>
             <CheckCircle className="w-12 h-12 text-primary mx-auto" />
             <h1 className="text-2xl font-bold text-foreground">You're all set!</h1>
-            <p className="text-muted-foreground">Your {TRIAL_DAYS}-day free trial has started. Taking you to the next step…</p>
+            <p className="text-muted-foreground">Your {trialDays}-day free trial has started. Taking you to the next step…</p>
           </>
         )}
 
