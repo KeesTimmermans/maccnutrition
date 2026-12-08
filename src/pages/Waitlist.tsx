@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ScanLine, Leaf, CalendarCheck, Gift, Share2, Check, PartyPopper } from "lucide-react";
+import { ScanLine, MessageCircle, Leaf, CalendarCheck, Gift, Share2, Check, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import {
   STRUGGLE_MAX_LENGTH,
   waitlistSchema,
   earnsEarlyReward,
+  confirmationRewardText,
   isDuplicateSignup,
   waitlistShareText,
 } from "@/lib/waitlist";
@@ -20,9 +21,10 @@ import macLogo from "@/assets/mac-nutrition-logo.png";
 const PAGE_TITLE = "Join the MacNutrition waitlist: eating well, made simple";
 
 const BENEFITS = [
-  { icon: ScanLine, text: "Scan any barcode and get an honest 1-10 score" },
-  { icon: Leaf, text: "Habits mode: no calorie counting, no numbers" },
-  { icon: CalendarCheck, text: "Built around busy days, not perfect ones" },
+  { icon: ScanLine, text: "Scan any barcode for a 1-10 health score and better swaps" },
+  { icon: MessageCircle, text: "Coach Mac, your AI nutrition coach, on hand" },
+  { icon: Leaf, text: "Habits mode or calorie and macro tracking, you choose" },
+  { icon: CalendarCheck, text: "A weekly meal planner with a grocery list" },
 ];
 
 type Joined = { position: number | null; alreadyOnList: boolean };
@@ -41,8 +43,15 @@ const Waitlist = () => {
     const previous = document.title;
     document.title = PAGE_TITLE;
     track("waitlist_viewed");
+    // This page's own description, put back to the site's one when leaving.
+    const metas = ['meta[name="description"]', 'meta[property="og:description"]']
+      .map((sel) => document.querySelector<HTMLMetaElement>(sel))
+      .filter((m): m is HTMLMetaElement => !!m);
+    const previousDescriptions = metas.map((m) => m.content);
+    metas.forEach((m) => { m.content = WAITLIST.metaDescription; });
     return () => {
       document.title = previous;
+      metas.forEach((m, i) => { m.content = previousDescriptions[i]; });
     };
   }, []);
 
@@ -125,8 +134,7 @@ const Waitlist = () => {
             Eating well, made simple.
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed">
-            The new MacNutrition is nearly here. Scan a food and get a 1-10 health score, get coaching in plain English,
-            and choose habits mode if you'd rather never see a number. Join the waitlist to get in first.
+            {WAITLIST.intro}
           </p>
         </section>
 
@@ -143,11 +151,9 @@ const Waitlist = () => {
                 <p className="text-lg font-semibold text-foreground">You're #{joined.position}</p>
               )}
             </div>
-            {earnsEarlyReward(joined.position) && (
-              <p className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">
-                You've earned {WAITLIST.earlyRewardYou}
-              </p>
-            )}
+            <p className="rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground">
+              {confirmationRewardText(joined.position)}
+            </p>
             <Button variant="outline" size="lg" className="w-full rounded-2xl" onClick={share}>
               {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
               {copied ? "Link copied" : "Share with a friend"}
@@ -199,12 +205,7 @@ const Waitlist = () => {
         <section className="flex gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-4">
           <Gift className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <p className="text-sm leading-relaxed text-foreground">
-            {WAITLIST.earlyReward && (
-              <>
-                <span className="font-semibold">First {WAITLIST.rewardSpots} sign-ups get {WAITLIST.earlyReward}.</span>{" "}
-              </>
-            )}
-            <span className={WAITLIST.earlyReward ? undefined : "font-semibold"}>Everyone on the list gets {WAITLIST.everyoneReward}.</span>
+            <span className="font-semibold">{WAITLIST.rewardCardEarly}</span> {WAITLIST.rewardCardEveryone}
           </p>
         </section>
 

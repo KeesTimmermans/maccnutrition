@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { WAITLIST, waitlistSchema, earnsEarlyReward, isDuplicateSignup, waitlistShareText } from "./waitlist";
+import { WAITLIST, waitlistSchema, earnsEarlyReward, confirmationRewardText, isDuplicateSignup, waitlistShareText } from "./waitlist";
 
 describe("waitlist form rules", () => {
   it("requires a valid email", () => {
@@ -18,19 +18,19 @@ describe("waitlist form rules", () => {
 });
 
 describe("waitlist reward", () => {
-  it("gives everyone a 2-week free trial and no extra early reward", () => {
-    expect(WAITLIST.everyoneReward).toBe("a 2-week free trial");
-    expect(WAITLIST.earlyReward).toBeNull();
-    expect(earnsEarlyReward(1)).toBe(false);
-    expect(earnsEarlyReward(10)).toBe(false);
-  });
-  it("when an early reward is set, it goes to the first 10 sign-ups only", () => {
+  it("the first 10 sign-ups earn 30 days free", () => {
     expect(WAITLIST.rewardSpots).toBe(10);
-    expect(earnsEarlyReward(1, true)).toBe(true);
-    expect(earnsEarlyReward(10, true)).toBe(true);
-    expect(earnsEarlyReward(11, true)).toBe(false);
-    expect(earnsEarlyReward(0, true)).toBe(false);
-    expect(earnsEarlyReward(null, true)).toBe(false);
+    expect(earnsEarlyReward(1)).toBe(true);
+    expect(earnsEarlyReward(10)).toBe(true);
+    expect(confirmationRewardText(1)).toBe("You've earned 30 days free.");
+    expect(confirmationRewardText(10)).toBe("You've earned 30 days free.");
+  });
+  it("everyone else gets a 14-day free trial at launch", () => {
+    expect(earnsEarlyReward(11)).toBe(false);
+    expect(earnsEarlyReward(0)).toBe(false);
+    expect(earnsEarlyReward(null)).toBe(false);
+    expect(confirmationRewardText(11)).toBe("You'll get a 14-day free trial at launch.");
+    expect(confirmationRewardText(null)).toBe("You'll get a 14-day free trial at launch.");
   });
 });
 
