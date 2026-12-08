@@ -298,8 +298,17 @@ describe("whole-food floor", () => {
     expect(floored({ ...cheese, categoriesTags: ["en:snacks"] })).toBe(false);
   });
   it("does not apply to NOVA 2–3 whole-food categories with more than 5 ingredients", () => {
-    expect(floored({ ...cheese, ingredientsN: 6 })).toBe(false);
-    expect(floored({ ...cheese, ingredientsN: 5 })).toBe(true);
+    const milk = { ...cheese, categoriesTags: ["en:dairies", "en:milks"], sugars100g: 4.7, saturatedFat100g: 21.7 };
+    expect(floored({ ...milk, ingredientsN: 6 })).toBe(false);
+    expect(floored({ ...milk, ingredientsN: 5 })).toBe(true);
+  });
+  it("gives cheese up to 7 ingredients (halloumi lists 3 milks, salt, rennet, mint)", () => {
+    const halloumi: ProductScoreInput = { ...cheese, sugars100g: 1.5, salt100g: 2.6, saturatedFat100g: 17,
+      ingredientsText: "Cows Milk, Sheep Milk, Goats Milk, Salt, Rennet, Dried Mint", ingredientsN: 6,
+      categoriesTags: ["en:dairies", "en:cheeses", "en:halloumi"] };
+    expect(scoreProduct(halloumi).score).toBe(WHOLE_FOOD_FLOOR);
+    expect(floored({ ...halloumi, ingredientsN: 7 })).toBe(true);
+    expect(floored({ ...halloumi, ingredientsN: 8 })).toBe(false);
   });
   it("does not apply when confidence is none", () => {
     const r = scoreProduct({ categoriesTags: ["en:cheeses"], novaGroup: null });
@@ -616,5 +625,35 @@ describe("pure maple syrup and the whole-food floor", () => {
   });
   it("honey's word does not exempt maple syrup and vice versa", () => {
     expect(scoreProduct({ ...maple, ingredientsText: "Honey" }).floorKind).not.toBe("whole_food");
+  });
+});
+
+describe("sugars are only halved when they are natural", () => {
+  const ketchup: ProductScoreInput = { sugars100g: 11, saturatedFat100g: 0.1, salt100g: 1.7, fiber100g: 1, proteins100g: 1.2,
+    ingredientsText: "Tomatoes, Spirit Vinegar, Salt, Spice", ingredientsN: 4, novaGroup: 4,
+    categoriesTags: ["en:condiments", "en:sauces", "en:ketchup"] };
+  const sugarOf = (input: ProductScoreInput) => pillar(input, "sugar").score;
+  it("counts ketchup sugars in full even with no sugar-type word listed", () => {
+    expect(sugarOf(ketchup)).toBeLessThanOrEqual(6);
+  });
+  it("does not halve when a sweetener or sweet concentrate is listed", () => {
+    for (const ingredientsText of ["Tomatoes, Salt, Sweeteners (Saccharin)", "Tomatoes, Apple Juice Concentrate, Salt", "Tomatoes, Agave Syrup, Salt"]) {
+      expect(sugarOf({ ...ketchup, categoriesTags: ["en:sauces"], ingredientsText })).toBeLessThanOrEqual(6);
+    }
+  });
+  it("recognises the word sugar in other languages", () => {
+    for (const word of ["Zucker", "Sucre", "Azúcar", "Zucchero", "Açúcar", "Suiker"]) {
+      expect(sugarOf({ ...ketchup, categoriesTags: ["en:sauces"], ingredientsText: `Tomatoes, ${word}, Salt` })).toBeLessThanOrEqual(6);
+    }
+  });
+  it("still halves natural sugars in plain products", () => {
+    const passata: ProductScoreInput = { ...ketchup, sugars100g: 6, ingredientsText: "Tomatoes", ingredientsN: 1, novaGroup: 1, categoriesTags: ["en:tomato-sauces"] };
+    expect(sugarOf(passata)).toBeGreaterThanOrEqual(9);
+  });
+  it("keeps normal ketchup at 3 or 4 overall", () => {
+    const normal = { ...ketchup, sugars100g: 22.8, salt100g: 1.8, ingredientsText: "Tomatoes, Spirit Vinegar, Sugar, Salt, Spice" };
+    const score = scoreProduct(normal).score as number;
+    expect(score).toBeGreaterThanOrEqual(3);
+    expect(score).toBeLessThanOrEqual(4);
   });
 });

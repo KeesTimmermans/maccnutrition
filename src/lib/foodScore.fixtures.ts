@@ -660,4 +660,13 @@ export const FIXTURES: Array<{
       categoriesTags: ["en:sweeteners", "en:syrups", "en:flavoured-syrups"],
     },
   },
+  { name: "tomato ketchup", min: 3, max: 4, input: { sugars100g: 22.8, saturatedFat100g: 0.1, salt100g: 1.8, fiber100g: 0.9, proteins100g: 1.2,
+    ingredientsText: "Tomatoes, Spirit Vinegar, Sugar, Salt, Spice and Herb Extracts, Spice", ingredientsN: 6, novaGroup: 4, additivesTags: [],
+    categoriesTags: ["en:condiments", "en:sauces", "en:tomato-sauces", "en:ketchup"] } },
+  { name: "reduced sugar ketchup with sweeteners (no sugar word)", min: 3, max: 4, input: { sugars100g: 11, saturatedFat100g: 0.1, salt100g: 1.7, fiber100g: 1, proteins100g: 1.2,
+    ingredientsText: "Tomatoes, Spirit Vinegar, Salt, Sweeteners (Saccharin), Spice", ingredientsN: 5, novaGroup: 4, additivesTags: [],
+    categoriesTags: ["en:condiments", "en:sauces", "en:ketchup"] } },
+  { name: "halloumi (three milks, salt, rennet, mint)", min: 7, max: 7, floorApplied: true, input: { sugars100g: 1.5, saturatedFat100g: 17, salt100g: 2.6, fiber100g: 0, proteins100g: 22,
+    ingredientsText: "Pasteurised Cows Milk, Sheep Milk, Goats Milk, Salt, Rennet, Dried Mint", ingredientsN: 6, novaGroup: 3, additivesTags: [],
+    categoriesTags: ["en:dairies", "en:fermented-foods", "en:cheeses", "en:halloumi"] } },
 ];

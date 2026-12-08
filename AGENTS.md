@@ -34,3 +34,4 @@
 - Signup order is /auth → /pricing → /post-checkout → /onboarding → score offer → /dashboard. Why: payment first by design.
 - The checklist card shows at most 5 open items via visibleChecklistItems; the saved row, generation and ticks are unchanged. Why: a short list is easier to act on, and the day's list must stay stable.
 - Signed-in users with no plan always land on /pricing; the landing page is for signed-out visitors only. Why: people who leave mid-signup must resume where they stopped.
+- Natural-sugar halving applies only to plain products: not with sweeteners, sweet concentrates, other-language sugar words or sweet sauces like ketchup; cheese may have up to 7 ingredients for the whole-food floor. Why: ketchup showed 8/10 for sugar and halloumi dropped to the 6 floor.

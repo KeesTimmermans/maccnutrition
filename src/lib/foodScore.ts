@@ -119,7 +119,12 @@ export const NATURAL_SUGAR_FACTOR = 0.5;
 export const SUGAR_IN_FIRST_INGREDIENTS_PENALTY = -1;
 export const FIRST_INGREDIENTS_CHECKED = 3;
 export const SUGAR_INGREDIENT_PATTERN =
-  /\b(sugars?|glucose|fructose|dextrose|invert sugar|syrups?|honey|maltodextrin)\b/i;
+  /\b(sugars?|glucose|fructose|dextrose|invert sugar|syrups?|honey|maltodextrin|zucker|sucres?|az[uú]car|zucchero|a[cç][uú]car|suiker|socker|sukker|cukier)\b/i;
+/** Sweetness added without the word "sugar": the sugars are not natural, so they are never halved. */
+export const ADDED_SWEETNESS_PATTERN =
+  /\b(juice\s+concentrates?|fruit\s+concentrates?|(?:apple|grape|pear)\s+(?:juice\s+)?concentrates?|concentrated\s+\w+\s+juice|agave|molass?es|treacle|nectar|date\s+(?:syrup|paste)|sweeten\w*)\b/i;
+/** Sweet sauces: their sugars are counted in full even when no sugar-type word is listed. */
+export const FULL_SUGAR_FOOD_CATEGORIES = ["en:ketchup","en:tomato-ketchups","en:barbecue-sauces","en:sweet-sauces","en:dessert-sauces","en:chutneys","en:brown-sauces"];
 /** Sugars in juice and smoothies are free sugars: never halved as natural sugar. */
 export const FULL_SUGAR_CATEGORIES = ["en:fruit-juices", "en:smoothies"];
 
@@ -292,6 +297,8 @@ export const WHOLE_FOOD_SUGAR_EXEMPT_CATEGORIES: Record<string, RegExp> = {
 };
 /** …and with at most this many ingredients. */
 export const WHOLE_FOOD_MAX_INGREDIENTS = 5;
+/** Cheese lists the milks, salt, rennet, culture and herbs one by one (halloumi has 6), so it gets more room. */
+export const WHOLE_FOOD_MAX_INGREDIENTS_CHEESE = 7;
 /** Never whole foods, whatever else holds. */
 export const WHOLE_FOOD_EXCLUDED = [
   "en:butters",
@@ -699,7 +706,12 @@ export function scoreProduct(input: ProductScoreInput): ProductScoreResult {
     const notes: string[] = [];
     const anchors = drink ? SUGAR_ANCHORS_DRINK : SUGAR_ANCHORS_FOOD;
     const full = input.sugars100g as number;
-    const naturalEligible = !!text && !sugarIngredientListed;
+    const naturalEligible =
+      !!text &&
+      !sugarIngredientListed &&
+      !sweetened &&
+      !ADDED_SWEETNESS_PATTERN.test(text) &&
+      !hasTag(FULL_SUGAR_FOOD_CATEGORIES);
     // Juice and smoothie sugars are free sugars: counted in full.
     const fullSugarDrink = hasTag(FULL_SUGAR_CATEGORIES);
     const value = naturalEligible && !fullSugarDrink ? full * NATURAL_SUGAR_FACTOR : full;
@@ -859,7 +871,7 @@ export function scoreProduct(input: ProductScoreInput): ProductScoreResult {
     (effectiveNova === 1 ||
       (WHOLE_FOOD_CATEGORIES.some((c) => tags.includes(c)) &&
         ingredientCount !== null &&
-        ingredientCount <= WHOLE_FOOD_MAX_INGREDIENTS)) &&
+        ingredientCount <= (tags.includes("en:cheeses") ? WHOLE_FOOD_MAX_INGREDIENTS_CHEESE : WHOLE_FOOD_MAX_INGREDIENTS))) &&
     !WHOLE_FOOD_EXCLUDED.some((c) => tags.includes(c));
   const animalFood =
     hasTag(ANIMAL_FOOD_CATEGORIES) &&
