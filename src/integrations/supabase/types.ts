@@ -1275,6 +1275,28 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist_signups: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          struggle: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          struggle?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          struggle?: string | null
+        }
+        Relationships: []
+      }
       water_intake: {
         Row: {
           amount_ml: number
@@ -1558,6 +1580,7 @@ export type Database = {
           post_id: string
         }[]
       }
+      get_waitlist_position: { Args: { p_email: string }; Returns: number }
       get_wearable_token: {
         Args: { p_connection_id: string }
         Returns: {

@@ -19,6 +19,12 @@ import { supabase } from "@/integrations/supabase/client";
 
 
 
+  // Shared links to the waitlist arrive as a real path (/waitlist); bridge them into the hash router.
+  if (pathname === "/waitlist" || pathname === "/waitlist/") {
+    window.location.replace(`${window.location.origin}/#/waitlist`);
+    return;
+  }
+
   // If we have a checkout param in the query string, store it and redirect to hash route
   const params = new URLSearchParams(search);
   const checkout = params.get("checkout");

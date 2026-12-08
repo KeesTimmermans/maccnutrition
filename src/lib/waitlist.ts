@@ -1,0 +1,41 @@
+import { z } from "zod";
+
+/** Everything the owner may want to change about the waitlist offer lives here. */
+export const WAITLIST = {
+  launchLabel: "Relaunching soon",
+  /** The first this-many sign-ups earn the early reward. */
+  rewardSpots: 10,
+  earlyReward: "their first month free",
+  earlyRewardYou: "your first month free",
+  everyoneReward: "a 30-day trial instead of 14",
+} as const;
+
+export const STRUGGLE_MAX_LENGTH = 500;
+
+export const waitlistSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(1, { message: "Please enter your email address." })
+    .max(255, { message: "That email address is too long." })
+    .email({ message: "Please enter a valid email address." }),
+  struggle: z
+    .string()
+    .trim()
+    .max(STRUGGLE_MAX_LENGTH, { message: `Please keep this under ${STRUGGLE_MAX_LENGTH} characters.` })
+    .transform((v) => (v === "" ? null : v))
+    .nullable(),
+});
+
+export type WaitlistInput = z.infer<typeof waitlistSchema>;
+
+/** Whether this place in the queue earns the early reward. */
+export const earnsEarlyReward = (position: number | null | undefined): boolean =>
+  typeof position === "number" && Number.isInteger(position) && position >= 1 && position <= WAITLIST.rewardSpots;
+
+/** Postgres unique-violation: the email is already on the list. */
+export const isDuplicateSignup = (error: { code?: string } | null | undefined): boolean => error?.code === "23505";
+
+export const waitlistShareText = (pageUrl: string): string =>
+  `I just joined the MacNutrition waitlist, eating well made simple: ${pageUrl}`;

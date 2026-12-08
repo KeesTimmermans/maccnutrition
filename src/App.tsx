@@ -39,6 +39,7 @@ import QuickAddMeals from "./pages/QuickAddMeals";
 import Onboarding from "./pages/Onboarding";
 import PostCheckout from "./pages/PostCheckout";
 import Pricing from "./pages/Pricing";
+import Waitlist from "./pages/Waitlist";
 import ResetPassword from "./pages/ResetPassword";
 import OAuthConsent from "./pages/OAuthConsent";
 import CompetitionPrep from "./pages/CompetitionPrep";
@@ -51,7 +52,7 @@ import ScoringGuide from "./pages/ScoringGuide";
 const queryClient = new QueryClient();
 
 /** Public routes that never show the re-consent overlay or subscription gate */
-const PUBLIC_PATHS = ["/.lovable/oauth/consent", "/", "/auth", "/privacy-policy", "/privacy", "/terms", "/post-checkout", "/pricing", "/reset-password"];
+const PUBLIC_PATHS = ["/.lovable/oauth/consent", "/", "/auth", "/privacy-policy", "/privacy", "/terms", "/post-checkout", "/pricing", "/reset-password", "/waitlist"];
 
 // ── Onboarding context ──────────────────────────────────────────────
 export interface OnboardingCtx {
@@ -198,7 +199,7 @@ const SubscriptionGate = ({ children }: { children: React.ReactNode }) => {
 };
 
 // ── Onboarding gate — redirects incomplete users to "/onboarding" ──
-const ONBOARDING_EXEMPT_PATHS = ["/.lovable/oauth/consent", "/", "/auth", "/privacy-policy", "/privacy", "/terms", "/diagnostics", "/onboarding", "/post-checkout", "/pricing", "/admin", "/reset-password"];
+const ONBOARDING_EXEMPT_PATHS = ["/.lovable/oauth/consent", "/", "/auth", "/privacy-policy", "/privacy", "/terms", "/diagnostics", "/onboarding", "/post-checkout", "/pricing", "/admin", "/reset-password", "/waitlist"];
 
 const OnboardingGate = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
@@ -327,6 +328,7 @@ const App = () => {
                     <Route path="/diagnostics" element={<Diagnostics />} />
                     <Route path="/post-checkout" element={<PostCheckout />} />
                     <Route path="/pricing" element={<Pricing />} />
+                    <Route path="/waitlist" element={<Waitlist />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/admin" element={<AdminDashboard />} />
                     <Route path="/competition-prep" element={<CompetitionPrep />} />

@@ -3,7 +3,7 @@
 /** Paths reachable without an active subscription or trial. */
 export const SUBSCRIPTION_EXEMPT_PATHS = [
   "/.lovable/oauth/consent", "/", "/auth", "/privacy-policy", "/privacy", "/terms",
-  "/post-checkout", "/pricing", "/diagnostics", "/reset-password",
+  "/post-checkout", "/pricing", "/diagnostics", "/reset-password", "/waitlist",
 ];
 
 export const postSignupPath = (): string => "/pricing";

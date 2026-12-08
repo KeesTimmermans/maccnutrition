@@ -93,3 +93,6 @@ verify_jwt = false
 
 [functions.product-alternatives]
 verify_jwt = false
+
+[functions.waitlist-subscribe]
+verify_jwt = false
