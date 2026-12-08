@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** Everything the owner may want to change about the waitlist offer lives here. */
 export const WAITLIST = {
-  launchLabel: "Relaunching soon",
+  launchLabel: "Relaunching 10 January 2027",
   /** The first this-many sign-ups earn the early reward. */
   rewardSpots: 10,
   earlyReward: "their first month free",
