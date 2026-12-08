@@ -59,6 +59,10 @@ export const offStr = (v: unknown): string | null =>
 export const offStrArr = (v: unknown): string[] | null =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
 
+/** Some products list sodium (g) and no salt: salt = sodium x 2.5. */
+export const saltFromSodium = (sodiumG: number | null): number | null =>
+  sodiumG === null ? null : Math.round(sodiumG * 2.5 * 100) / 100;
+
 /** Raw Open Food Facts product -> clean ProductScoreData (null for anything missing). */
 // deno-lint-ignore no-explicit-any
 export function toProductScoreData(p: any): ProductScoreData {
@@ -85,7 +89,7 @@ export function toProductScoreData(p: any): ProductScoreData {
     nutriments: {
       sugars_100g: offNum(n.sugars_100g),
       saturated_fat_100g: offNum(n["saturated-fat_100g"]),
-      salt_100g: offNum(n.salt_100g),
+      salt_100g: offNum(n.salt_100g) ?? saltFromSodium(offNum(n.sodium_100g)),
       fiber_100g: offNum(n.fiber_100g),
       proteins_100g: offNum(n.proteins_100g),
       energy_kcal_100g: offNum(n["energy-kcal_100g"]),

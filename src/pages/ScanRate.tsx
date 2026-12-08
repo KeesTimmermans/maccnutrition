@@ -94,7 +94,10 @@ const ScanRate = () => {
     setLabelResult({ product: { found: true, product_name: v.productName ?? undefined } as unknown as ProductLookup, result });
   };
   const needsLabel = (p: ProductLookup, r: ProductScoreResult | null) => {
-    if (!r || r.confidence !== "limited") return false;
+    if (!r) return false;
+    // Found but nothing to score from (no score at all): the photo is the only way forward.
+    if (r.score === null) return true;
+    if (r.confidence !== "limited") return false;
     const input = toScoreInput(p);
     return typeof input.sugars100g !== "number" || !input.ingredientsText?.trim();
   };
