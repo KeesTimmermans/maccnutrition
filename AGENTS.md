@@ -31,8 +31,8 @@
 - Pure single-ingredient honey and maple syrup (`WHOLE_FOOD_SUGAR_EXEMPT_CATEGORIES`) are exempt from the sugar-ingredient block on the whole-food floor. Why: it is a whole food even though sugar is its main nutrient.
 - Label reads: pure conversion in `labelReading.ts`; results carry no categories, so floors and alternatives don't apply. Why: a photo can't tell us the category reliably.
 - Nutrition Score logic lives only in pure `src/lib/nutritionScore.ts`; `nutrition_scores` is insert-only for users. Why: one tested source, history never changes.
-- Signup order is /auth → /pricing → /post-checkout → /onboarding → score offer → /dashboard. Why: payment first by design.
+- Signup order: /auth → /onboarding → Nutrition Score → /pricing → /post-checkout → /dashboard. Why: results before the card screen.
 - The checklist card shows at most 5 open items via visibleChecklistItems; the saved row, generation and ticks are unchanged. Why: a short list is easier to act on, and the day's list must stay stable.
-- Signed-in users with no plan always land on /pricing; the landing page is for signed-out visitors only. Why: people who leave mid-signup must resume where they stopped.
+- Signed-in users with no plan go to /onboarding until done, then /pricing (`planlessDestination`); never the landing page. Why: resume mid-signup.
 - Natural-sugar halving applies only to plain products: not with sweeteners, sweet concentrates, other-language sugar words or sweet sauces like ketchup; cheese may have up to 7 ingredients for the whole-food floor. Why: ketchup showed 8/10 for sugar and halloumi dropped to the 6 floor.
 - /waitlist is public; offer wording/rules live in `src/lib/waitlist.ts`; `waitlist-subscribe` syncs MailerLite only for a just-saved email and never fails the signup. Why: no open subscribe endpoint.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Crown, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { PlanPicker } from "@/components/PlanPicker";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnboarding } from "@/App";
 import {
   PROMO_REFUSAL_MESSAGES, TRIAL_DAYS, type PlanId, type PromoRefusal,
 } from "../../supabase/functions/_shared/plans";
@@ -29,7 +30,8 @@ const Pricing = () => {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [promo, setPromo] = useState<{ code: string; trialDays: number } | null>(null);
   const trialDays = promo?.trialDays ?? TRIAL_DAYS;
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
+  const { onboardingCompleted } = useOnboarding();
   const navigate = useNavigate();
 
   const handleLogOut = async () => {
@@ -112,6 +114,16 @@ const Pricing = () => {
       setLoading(false);
     }
   };
+
+  // The plan screen comes after onboarding and the Nutrition Score.
+  if (user && onboardingCompleted === false) return <Navigate to="/onboarding" replace />;
+  if (user && onboardingCompleted === null) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">

@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useAuth } from "@/hooks/useAuth";
+import { afterOnboardingPath } from "@/lib/flowRules";
 import {
   AREAS, QUESTIONS, areaName, bandFor, compareScores, focusTip, goalScore, isComplete,
   isRetakeUnlocked, retakeUnlockAt, scoreAnswers, type Answers,
@@ -20,6 +22,8 @@ type View = "loading" | "intro" | "quiz" | "results";
 const NutritionScore = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const { subscription, isTrialing } = useAuth();
+  const hasPlan = !!subscription || !!isTrialing;
   const [scores, setScores] = useState<StoredScore[]>([]);
   const [view, setView] = useState<View>("loading");
   const [step, setStep] = useState(0);
@@ -62,7 +66,7 @@ const NutritionScore = () => {
   };
 
   return (
-    <AppLayout>
+    <AppLayout hideNav={!hasPlan}>
       <div className="p-4 space-y-5">
         <h1 className="text-2xl font-bold text-foreground pt-2">{t("ns_title")}</h1>
         {view === "intro" && (
@@ -85,7 +89,7 @@ const NutritionScore = () => {
           />
         )}
         {view === "results" && scores[0] && (
-          <Results scores={scores} onRetake={start} onToday={() => navigate("/dashboard")} />
+          <Results scores={scores} onRetake={start} onToday={() => navigate(afterOnboardingPath(hasPlan))} hasPlan={hasPlan} />
         )}
       </div>
     </AppLayout>
@@ -142,7 +146,7 @@ function Quiz({ step, answers, saving, onAnswer, onBack, onNext }: {
   );
 }
 
-function Results({ scores, onRetake, onToday }: { scores: StoredScore[]; onRetake: () => void; onToday: () => void }) {
+function Results({ scores, onRetake, onToday, hasPlan }: { scores: StoredScore[]; onRetake: () => void; onToday: () => void; hasPlan: boolean }) {
   const { t } = useLanguage();
   const latest = scores[0];
   const prev = scores[1];
@@ -202,12 +206,18 @@ function Results({ scores, onRetake, onToday }: { scores: StoredScore[]; onRetak
         </Card>
       )}
 
-      {unlocked ? (
-        <Button className="w-full" onClick={onRetake}>{t("ns_retake")}</Button>
+      {hasPlan ? (
+        <>
+          {unlocked ? (
+            <Button className="w-full" onClick={onRetake}>{t("ns_retake")}</Button>
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">{fill(t("ns_next_checkin_on"), { date: formatDate(unlock) })}</p>
+          )}
+          <Button variant="outline" className="w-full" onClick={onToday}>{t("ns_back_today")}</Button>
+        </>
       ) : (
-        <p className="text-center text-sm text-muted-foreground">{fill(t("ns_next_checkin_on"), { date: formatDate(unlock) })}</p>
+        <Button variant="hero" size="lg" className="w-full" onClick={onToday}>Continue</Button>
       )}
-      <Button variant="outline" className="w-full" onClick={onToday}>{t("ns_back_today")}</Button>
     </div>
   );
 }

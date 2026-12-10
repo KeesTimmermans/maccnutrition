@@ -8,7 +8,7 @@ import { LanguageProvider } from "@/lib/i18n";
 import { useEffect, useState, createContext, useContext, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PRIVACY_POLICY_VERSION, TERMS_VERSION } from "@/lib/consentConstants";
-import { SUBSCRIPTION_EXEMPT_PATHS } from "@/lib/flowRules";
+import { SUBSCRIPTION_EXEMPT_PATHS, planlessDestination } from "@/lib/flowRules";
 import { ReConsentModal } from "@/components/ReConsentModal";
 import { AnalyticsConsentBanner } from "@/components/AnalyticsConsentBanner";
 
@@ -152,11 +152,12 @@ const TrackingModeBridge = ({ children }: { children: React.ReactNode }) => {
   return <TrackingModeProvider reloadKey={onboardingCompleted}>{children}</TrackingModeProvider>;
 };
 
-// ── Subscription gate — redirects unsubscribed users to /pricing ──
+// ── Subscription gate — unsubscribed users finish onboarding, then go to /pricing ──
 
 const SubscriptionGate = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const { session, loading, subscription, subscriptionLoading, subscriptionChecked } = useAuth();
+  const { onboardingCompleted } = useOnboarding();
 
   // Don't gate exempt paths
   if (SUBSCRIPTION_EXEMPT_PATHS.some((p) => location.pathname === p || location.pathname.startsWith(p + "/"))) {
@@ -189,10 +190,18 @@ const SubscriptionGate = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  // Subscription checked and not active — redirect to pricing
+  // Subscription checked and not active — onboarding first, then pricing
   if (!subscription) {
-    console.log("[SubscriptionGate] not subscribed — redirecting to /pricing");
-    return <Navigate to="/pricing" replace />;
+    const next = planlessDestination(onboardingCompleted);
+    if (next === "loading") {
+      return (
+        <div className="flex items-center justify-center min-h-screen bg-background">
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent" />
+        </div>
+      );
+    }
+    console.log(`[SubscriptionGate] not subscribed — redirecting to ${next}`);
+    return <Navigate to={next} replace />;
   }
 
   return <>{children}</>;

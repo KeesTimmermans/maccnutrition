@@ -5,6 +5,7 @@ import { BaselineSummary } from "@/components/BaselineSummary";
 import { NutritionScoreOffer } from "@/components/NutritionScoreOffer";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboarding } from "@/App";
+import { afterOnboardingPath } from "@/lib/flowRules";
 import { saveUserBaseline, sendBaselineEmail } from "@/lib/userService";
 import { calculateNutritionTargets, BaselineResults } from "@/lib/baselineCalculations";
 import { useToast } from "@/hooks/use-toast";
@@ -20,7 +21,8 @@ const Onboarding = () => {
   const [showBaseline, setShowBaseline] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showOffer, setShowOffer] = useState(false);
-  const { user } = useAuth();
+  const { user, subscription, isTrialing } = useAuth();
+  const hasPlan = !!subscription || !!isTrialing;
   const { markOnboardingCompleted } = useOnboarding();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -133,7 +135,7 @@ const Onboarding = () => {
         );
       }
 
-      // Offer the starting Nutrition Score; the route gates still send unsubscribed users to pricing.
+      // Offer the starting Nutrition Score; whatever they pick, unpaid users end up on the plan screen.
       setShowOffer(true);
     } catch (error: any) {
       if (import.meta.env.DEV) {
@@ -148,7 +150,7 @@ const Onboarding = () => {
   };
 
   if (showOffer) {
-    return <NutritionScoreOffer onStart={() => navigate("/nutrition-score")} onLater={() => navigate("/dashboard")} />;
+    return <NutritionScoreOffer onStart={() => navigate("/nutrition-score")} onLater={() => navigate(afterOnboardingPath(hasPlan), { replace: true })} />;
   }
 
   if (showBaseline && userData && savedBaseline) {

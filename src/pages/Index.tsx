@@ -222,9 +222,12 @@ const Index = () => {
   }
 
   const hasPlan = !!subscription || !!isTrialing;
-  const view = indexViewFor({ signedIn: !!user, checked: subscriptionChecked, error: !!subscriptionError, hasPlan });
+  const view = indexViewFor({ signedIn: !!user, checked: subscriptionChecked, error: !!subscriptionError, hasPlan, onboardingCompleted });
 
-  // Signed in with no plan or trial: straight to the plan screen.
+  // Signed in with no plan or trial: onboarding first, then the plan screen.
+  if (view === "onboarding") {
+    return <Navigate to="/onboarding" replace />;
+  }
   if (view === "pricing") {
     return <Navigate to="/pricing" replace />;
   }

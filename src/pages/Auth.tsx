@@ -188,7 +188,7 @@ const Auth = () => {
 
       trackSignedUp();
 
-      // Payment first: plan + card, then onboarding
+      // Onboarding and the Nutrition Score first, then plan + card
       redirectToOnboarding();
     } catch (_error) {
       toast({ title: "Error", description: "An unexpected error occurred. Please try again.", variant: "destructive" });
